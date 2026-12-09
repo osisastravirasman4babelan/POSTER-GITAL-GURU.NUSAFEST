@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Penilaian Guru - Mading Antarkelas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes introPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.75) translateY(14px);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(1.04) translateY(0);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .intro-logo-box {
+      animation: introPop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="relative text-slate-100 min-h-screen">
+
+  <!-- Background Foto + Overlay Gelap -->
+  <div class="fixed inset-0 -z-10">
+    <img src="background.jpeg" alt="Background" class="w-full h-full object-cover object-top" />
+    <div class="absolute inset-0 bg-slate-950/75"></div>
+  </div>
+
+  <!-- Intro Splash Screen -->
+  <div id="introSplash" class="fixed inset-0 z-[100] bg-slate-950 flex flex-col items-center justify-center transition-opacity duration-700">
+    <div class="intro-logo-box flex flex-col items-center text-center px-6">
+      <img src="ASTRAVIRA_LOGO.PNG" alt="Logo Mading"
+        class="w-44 h-44 md:w-60 md:h-60 object-contain rounded-2xl shadow-2xl mb-6" />
+      <h2 class="text-white text-3xl md:text-5xl font-extrabold tracking-wide">NUSAFEST</h2>
+      <p class="text-slate-300 text-base md:text-xl mt-2">ASTRAVIRA 26/27</p>
+    </div>
+  </div>
+
+  <!-- Layar Kunci PIN Guru -->
+  <div id="pinGate" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-800/95 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-500/15 text-amber-400 text-2xl mb-2">
+          🔒
+        </div>
+        <h2 class="text-lg font-bold text-white">Akses Khusus Guru</h2>
+        <p class="text-xs text-slate-400 mt-1">Masukkan PIN khusus guru untuk membuka portal penilaian poster.</p>
+      </div>
+
+      <form id="pinForm" onsubmit="verifyTeacherPin(event)" class="space-y-4">
+        <div>
+          <label for="inputPin" class="block text-xs font-medium text-slate-300 mb-1">PIN Guru</label>
+          <input type="password" id="inputPin" required autocomplete="off"
+            placeholder="Masukkan PIN..."
+            class="w-full bg-slate-900 border border-slate-600 focus:border-amber-400 focus:outline-none rounded-lg px-3.5 py-2.5 text-sm text-white" />
+        </div>
+
+        <p id="pinError" class="text-xs text-rose-400 hidden"></p>
+
+        <button type="submit" id="btnVerifyPin"
+          class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm py-2.5 rounded-lg transition">
+          Masuk Portal Guru
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Konten Utama -->
+  <div id="portalContent" class="hidden relative z-10">
+    <header class="bg-slate-900/85 backdrop-blur-md border-b border-slate-700/80 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-bold text-amber-400">⭐ LOMBA POSTER DIGITAL</h1>
+          <p class="text-xs text-slate-300">Maksimal 2 poster yang dapat di-vote oleh setiap guru di tiap kelas</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="lockPortal()" class="bg-rose-600/25 hover:bg-rose-600/35 text-rose-200 border border-rose-500/40 text-xs px-3 py-2 rounded-lg transition">
+            Kunci Lagi
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6">
+      <!-- Pilih Guru -->
+      <div class="bg-slate-900/80 backdrop-blur-sm border border-slate-700/80 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex-1">
+          <label for="selectGuru" class="block text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">
+            Identitas Penilai (Guru)
+          </label>
+          <select id="selectGuru" onchange="renderRatingGrid()" class="w-full sm:max-w-md bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="">-- Memuat Daftar Guru --</option>
+          </select>
+        </div>
+        <div id="statusGuru" class="text-sm text-amber-300 font-medium">
+          Silakan pilih nama guru terlebih dahulu
+        </div>
+      </div>
+
+      <!-- Panel Rekap Vote & Rating -->
+      <section class="bg-slate-900/85 backdrop-blur-sm border border-slate-700/80 rounded-2xl p-4 mb-6 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-amber-400">📊 Rekap Vote &amp; Rating Poster</h2>
+            <p class="text-xs text-slate-400">Diurutkan otomatis berdasarkan rata-rata bintang &amp; jumlah vote</p>
+          </div>
+          <button onclick="initRatingPage()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 px-3 py-1.5 rounded-lg transition">
+            Refresh Rekap
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-400">
+                <th class="py-2 px-3">Rank</th>
+                <th class="py-2 px-3">Kelas</th>
+                <th class="py-2 px-3">Judul Poster</th>
+                <th class="py-2 px-3 text-center">Total Vote</th>
+                <th class="py-2 px-3 text-center">Total Poin</th>
+                <th class="py-2 px-3 text-center">Rata-rata</th>
+                <th class="py-2 px-3">Komentar Guru</th>
+              </tr>
+            </thead>
+            <tbody id="rekapBody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Grid Penilaian Poster -->
+      <div id="ratingGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </main>
+  </div>
+
+  <!-- Modal Zoom Poster -->
+  <div id="zoomModal" onclick="this.classList.add('hidden')" class="fixed inset-0 bg-black/85 hidden items-center justify-center p-4 z-50 cursor-zoom-out">
+    <img id="zoomImg" class="max-h-[90vh] max-w-[95vw] rounded-xl shadow-2xl" />
+  </div>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwTP2V4NiuP9P6VaKz0Kv3TaW7DCB1BP698i2gmdwMn3vB-EXlr7Zx2RvcQi249jtlhFg/exec';
+    const PIN_STORAGE_KEY = 'NUSAFEST26';
+    let appData = { guruList: [], posters: [], maxVotePerKelas: 2, guruVoteSummary: {} };
+    const selectedStars = {};
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const splash = document.getElementById('introSplash');
+      if (splash) {
+        setTimeout(() => {
+          splash.classList.add('opacity-0', 'pointer-events-none');
+          setTimeout(() => splash.remove(), 700);
+        }, 1600);
+      }
+
+      if (getSavedPin()) {
+        unlockUI();
+        initRatingPage();
+      }
+    });
+
+    function getSavedPin() {
+      return sessionStorage.getItem(PIN_STORAGE_KEY) || '';
+    }
+
+    function unlockUI() {
+      document.getElementById('pinGate').classList.add('hidden');
+      document.getElementById('portalContent').classList.remove('hidden');
+    }
+
+    function lockPortal() {
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      document.getElementById('inputPin').value = '';
+      document.getElementById('pinError').classList.add('hidden');
+      document.getElementById('portalContent').classList.add('hidden');
+      document.getElementById('pinGate').classList.remove('hidden');
+    }
+
+    async function verifyTeacherPin(e) {
+      e.preventDefault();
+      const pinInput = document.getElementById('inputPin').value.trim();
+      const errorEl = document.getElementById('pinError');
+      const btn = document.getElementById('btnVerifyPin');
+
+      errorEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerText = 'Memverifikasi...';
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'verifyPin', pin: pinInput })
+        });
+        const json = await res.json();
+
+        if (json.status === 'success') {
+          sessionStorage.setItem(PIN_STORAGE_KEY, pinInput);
+          unlockUI();
+          await initRatingPage();
+        } else {
+          errorEl.innerText = json.message || 'PIN salah!';
+          errorEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        errorEl.innerText = 'Gagal menghubungi server. Cek koneksi atau SCRIPT_URL.';
+        errorEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Masuk Portal Guru';
+      }
+    }
+
+    async function initRatingPage() {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getData`);
+        const json = await res.json();
+        if (json.status === 'success') {
+          appData = json;
+          const select = document.getElementById('selectGuru');
+          const previousGuru = select.value;
+          select.innerHTML = '<option value="">-- Pilih Nama Bapak/Ibu Guru --</option>';
+          json.guruList.forEach(guru => {
+            select.innerHTML += `<option value="${guru}">${guru}</option>`;
+          });
+          if (previousGuru && json.guruList.includes(previousGuru)) {
+            select.value = previousGuru;
+          }
+          renderRatingGrid();
+          renderRekap();
+        }
+      } catch (err) {
+        alert('Gagal memuat data dari Google Sheets.');
+      }
+    }
+
+    function setStar(posterId, starValue) {
+      selectedStars[posterId] = starValue;
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById(`star-${posterId}-${i}`);
+        if (btn) {
+          btn.classList.toggle('text-amber-400', i <= starValue);
+          btn.classList.toggle('text-slate-600', i > starValue);
+        }
+      }
+    }
+
+    function getVotedPostersInKelas(guru, kelas) {
+      if (!guru || !kelas || !appData.guruVoteSummary || !appData.guruVoteSummary[guru]) {
+        return [];
+      }
+      return appData.guruVoteSummary[guru][kelas] || [];
+    }
+
+    function renderRekap() {
+      const tbody = document.getElementById('rekapBody');
+      if (!tbody) return;
+
+      if (!appData.posters || appData.posters.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-6 text-center text-slate-400">Belum ada data poster untuk direkap.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      const ranked = [...appData.posters]
+        .map(p => {
+          const reviews = Array.isArray(p.reviews) ? p.reviews : [];
+          const totalVote = reviews.length;
+          const totalPoin = reviews.reduce((sum, r) => sum + (Number(r.bintang) || 0), 0);
+          const avgNum = totalVote > 0 ? totalPoin / totalVote : 0;
+          const komentarList = reviews
+            .filter(r => r.komentar && String(r.komentar).trim() !== '')
+            .map(r => `<span class="text-slate-300"><strong class="text-amber-300">${r.guru}:</strong> "${r.komentar}"</span>`)
+            .join(' • ');
+
+          return {
+            ...p,
+            totalVote,
+            totalPoin,
+            avgNum,
+            komentarHtml: komentarList || '<span class="text-slate-500 italic">Belum ada komentar</span>'
+          };
+        })
+        .sort((a, b) => {
+          if (b.avgNum !== a.avgNum) return b.avgNum - a.avgNum;
+          if (b.totalVote !== a.totalVote) return b.totalVote - a.totalVote;
+          return b.totalPoin - a.totalPoin;
+        });
+
+      tbody.innerHTML = ranked.map((item, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        return `
+          <tr class="hover:bg-slate-800/50 transition">
+            <td class="py-2.5 px-3 font-bold text-amber-400 whitespace-nowrap">${medal}</td>
+            <td class="py-2.5 px-3 font-semibold text-indigo-300 whitespace-nowrap">Kelas ${item.kelas}</td>
+            <td class="py-2.5 px-3 text-white font-medium">${item.judul}</td>
+            <td class="py-2.5 px-3 text-center text-slate-200">${item.totalVote}</td>
+            <td class="py-2.5 px-3 text-center text-slate-200">${item.totalPoin}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-amber-400 whitespace-nowrap">★ ${item.avgNum.toFixed(1)}</td>
+            <td class="py-2.5 px-3 text-xs max-w-xs">${item.komentarHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderRatingGrid() {
+      const currentGuru = document.getElementById('selectGuru').value;
+      const statusEl = document.getElementById('statusGuru');
+      const grid = document.getElementById('ratingGrid');
+      const maxVote = appData.maxVotePerKelas || 2;
+
+      statusEl.innerText = currentGuru
+        ? `Aktif sebagai: ${currentGuru} (Maks. ${maxVote} vote/kelas)`
+        : `Pilih nama Bapak/Ibu Guru (Maks. ${maxVote} vote/kelas)`;
+
+      if (appData.posters.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 bg-slate-900/70 rounded-2xl border border-slate-700/60">Belum ada poster kelas yang diunggah.</div>`;
+        return;
+      }
+
+      grid.innerHTML = appData.posters.map(p => {
+        const existingReview = currentGuru
+          ? p.reviews.find(r => r.guru === currentGuru)
+          : null;
+
+        const votedInKelas = getVotedPostersInKelas(currentGuru, p.kelas);
+        const alreadyVotedThis = votedInKelas.includes(p.id);
+        const quotaReachedForKelas = Boolean(currentGuru) && !alreadyVotedThis && votedInKelas.length >= maxVote;
+
+        const initialStar = selectedStars[p.id] || (existingReview ? existingReview.bintang : 0);
+        selectedStars[p.id] = initialStar;
+        const initialComment = existingReview ? existingReview.komentar : '';
+
+        const starsHtml = [1, 2, 3, 4, 5].map(num => `
+          <button type="button" id="star-${p.id}-${num}" onclick="setStar('${p.id}', ${num})"
+            ${quotaReachedForKelas ? 'disabled' : ''}
+            class="text-2xl transition transform hover:scale-110 disabled:opacity-30 disabled:cursor-not-allowed ${num <= initialStar ? 'text-amber-400' : 'text-slate-600'}">
+            ★
+          </button>
+        `).join('');
+
+        const quotaBadgeText = currentGuru
+          ? `Vote kelas ${p.kelas}: ${votedInKelas.length}/${maxVote}`
+          : `Maks. ${maxVote} vote/kelas`;
+
+        return `
+          <div class="bg-slate-900/85 backdrop-blur-sm border border-slate-700/80 rounded-2xl overflow-hidden flex flex-col shadow-lg">
+            <div class="relative bg-black h-64 cursor-zoom-in" onclick="zoomPoster('${p.imageUrl}')">
+              <img src="${p.imageUrl}" alt="${p.judul}" class="w-full h-full object-contain" />
+              <span class="absolute top-3 left-3 bg-indigo-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
+                Kelas ${p.kelas}
+              </span>
+              <span class="absolute top-3 right-3 bg-slate-900/80 text-amber-400 text-xs font-bold px-2.5 py-1 rounded-full">
+                Rata-rata: ★ ${p.avgRating}
+              </span>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-bold text-base text-white line-clamp-1">${p.judul}</h3>
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700 shrink-0">
+                    ${quotaBadgeText}
+                  </span>
+                </div>
+                <p class="text-xs text-amber-300 font-medium mt-0.5">Kelas ${p.kelas}${p.perwakilan && p.perwakilan !== '-' ? ` • ${p.perwakilan}` : ''}</p>
+                <p class="text-xs text-slate-300 mt-2">${p.deskripsi}</p>
+              </div>
+
+              <div class="pt-3 border-t border-slate-700/80 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs text-slate-400">Beri Rating:</span>
+                  <div class="flex gap-1">${starsHtml}</div>
+                </div>
+
+                <input type="text" id="comment-${p.id}" value="${initialComment}"
+                  ${quotaReachedForKelas ? 'disabled' : ''}
+                  placeholder="Catatan apresiasi / masukan (opsional)..."
+                  class="w-full bg-slate-950 border border-slate-600 disabled:opacity-40 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500" />
+
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="kirimRating('${p.id}')" id="btn-rate-${p.id}"
+                    ${quotaReachedForKelas ? 'disabled' : ''}
+                    class="w-full bg-amber-500 hover:bg-amber-400 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-slate-950 font-semibold text-xs py-2 rounded-lg transition">
+                    ${quotaReachedForKelas ? 'Kuota Penuh' : (existingReview ? 'Perbarui Nilai' : 'Simpan Nilai')}
+                  </button>
+
+                  <button onclick="hapusPoster('${p.id}', 'Kelas ${p.kelas} - ${p.judul.replace(/'/g, "\\'")}')"
+                    class="w-full bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 font-semibold text-xs py-2 rounded-lg transition">
+                    Hapus Poster
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function kirimRating(posterId) {
+      const pin = getSavedPin();
+      if (!pin) {
+        alert('Sesi PIN berakhir, silakan masukkan PIN guru kembali.');
+        lockPortal();
+        return;
+      }
+
+      const namaGuru = document.getElementById('selectGuru').value;
+      if (!namaGuru) {
+        alert('Silakan pilih nama Bapak/Ibu Guru terlebih dahulu di bagian atas!');
+        document.getElementById('selectGuru').focus();
+        return;
+      }
+
+      const bintang = selectedStars[posterId] || 0;
+      if (bintang < 1) {
+        alert('Silakan klik jumlah bintang (1 - 5) terlebih dahulu.');
+        return;
+      }
+
+      const komentar = document.getElementById(`comment-${posterId}`).value;
+      const btn = document.getElementById(`btn-rate-${posterId}`);
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan...';
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'submitRating',
+            pin: pin,
+            idPoster: posterId,
+            namaGuru: namaGuru,
+            bintang: bintang,
+            komentar: komentar
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          alert(json.message);
+          await initRatingPage();
+          document.getElementById('selectGuru').value = namaGuru;
+          renderRatingGrid();
+          renderRekap();
+        } else {
+          alert('Gagal menyimpan: ' + json.message);
+          if (json.message && json.message.toLowerCase().includes('pin')) {
+            lockPortal();
+          }
+        }
+      } catch (err) {
+        alert('Terjadi kesalahan jaringan.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function hapusPoster(posterId, labelPoster) {
+      const pin = getSavedPin();
+      if (!pin) {
+        alert('Sesi PIN berakhir, silakan masukkan PIN guru kembali.');
+        lockPortal();
+        return;
+      }
+
+      const yakin = confirm(`Yakin ingin menghapus poster "${labelPoster}"?`);
+      if (!yakin) return;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'deletePoster',
+            pin: pin,
+            idPoster: posterId
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          alert(json.message);
+          await initRatingPage();
+        } else {
+          alert('Gagal menghapus: ' + json.message);
+        }
+      } catch (err) {
+        alert('Terjadi kesalahan jaringan saat menghapus poster.');
+      }
+    }
+
+    function zoomPoster(url) {
+      document.getElementById('zoomImg').src = url;
+      document.getElementById('zoomModal').classList.remove('hidden');
+      document.getElementById('zoomModal').classList.add('flex');
+    }
+  </script>
+</body>
+</html>
